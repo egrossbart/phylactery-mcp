@@ -1,6 +1,6 @@
 # phylactery-mcp
 
-**A Rust MCP server that gives [CHA0S AOE](https://github.com/cha0skvlt/CHA0S_AOE) memory** — four circuits, one 768d vector space, a typed knowledge graph, and an answer pack that fits a token budget.
+**A Rust MCP server that gives [CHA0S AOE](https://github.com/egrossbart/CHA0S_AOE) memory** — four circuits, one 768d vector space, a typed knowledge graph, and an answer pack that fits a token budget.
 
 ![Rust](https://img.shields.io/badge/rust-edition_2024-000000?logo=rust&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-rmcp_0.3-6E4AFF)
