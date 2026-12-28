@@ -10,6 +10,7 @@ use chrono::Local;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::config::EMBED_DIM;
 use crate::db::{Db, DbError};
 use crate::dedup;
 use crate::embed::{EmbedError, Embedder, vector_literal};
@@ -110,8 +111,11 @@ pub async fn save(
 
     let row = tx
         .query_one(
-            "INSERT INTO memories (agent_id, memory_type, content, embedding, importance, metadata)
-             VALUES ($1, $2, $3, $4::text::vector, $5, jsonb_build_object('source', $6::text))
+            "INSERT INTO memories
+                 (agent_id, memory_type, content, embedding, importance, metadata,
+                  embed_model, embed_dim)
+             VALUES ($1, $2, $3, $4::text::vector, $5,
+                     jsonb_build_object('source', $6::text), $7, $8)
              RETURNING id::text AS id",
             &[
                 &agent_id,
@@ -120,6 +124,8 @@ pub async fn save(
                 &literal,
                 &importance,
                 &source,
+                &embedder.model(),
+                &(EMBED_DIM as i32),
             ],
         )
         .await?;
@@ -188,8 +194,9 @@ pub async fn lesson(
     let row = tx
         .query_one(
             "INSERT INTO causal_lessons
-                 (agent_id, change_text, because_text, evidence_ids, embedding, importance)
-             VALUES ($1, $2, $3, $4, $5::text::vector, $6)
+                 (agent_id, change_text, because_text, evidence_ids, embedding, importance,
+                  embed_model, embed_dim)
+             VALUES ($1, $2, $3, $4, $5::text::vector, $6, $7, $8)
              RETURNING id::text AS id",
             &[
                 &agent_id,
@@ -198,6 +205,8 @@ pub async fn lesson(
                 &evidence_ids,
                 &literal,
                 &(importance as f32),
+                &embedder.model(),
+                &(EMBED_DIM as i32),
             ],
         )
         .await?;
@@ -260,10 +269,19 @@ pub async fn diary(
 
     let row = tx
         .query_one(
-            "INSERT INTO self_reflections (agent_id, content, embedding, importance, source)
-             VALUES ($1, $2, $3::text::vector, $4, $5)
+            "INSERT INTO self_reflections
+                 (agent_id, content, embedding, importance, source, embed_model, embed_dim)
+             VALUES ($1, $2, $3::text::vector, $4, $5, $6, $7)
              RETURNING id::text AS id",
-            &[&agent_id, &stored, &literal, &(importance as f32), &source],
+            &[
+                &agent_id,
+                &stored,
+                &literal,
+                &(importance as f32),
+                &source,
+                &embedder.model(),
+                &(EMBED_DIM as i32),
+            ],
         )
         .await?;
     let id: String = row.get("id");
@@ -298,10 +316,20 @@ pub async fn mind_log(
     let client = db.client().await?;
     let row = client
         .query_one(
-            "INSERT INTO mind_events (agent_id, kind, channel, thread_id, content, embedding)
-             VALUES ($1, $2, $3, $4, $5, $6::text::vector)
+            "INSERT INTO mind_events
+                 (agent_id, kind, channel, thread_id, content, embedding, embed_model, embed_dim)
+             VALUES ($1, $2, $3, $4, $5, $6::text::vector, $7, $8)
              RETURNING id::text AS id",
-            &[&agent_id, &kind, &channel, &thread_id, &body, &literal],
+            &[
+                &agent_id,
+                &kind,
+                &channel,
+                &thread_id,
+                &body,
+                &literal,
+                &embedder.model(),
+                &(EMBED_DIM as i32),
+            ],
         )
         .await?;
     let id: String = row.get("id");
